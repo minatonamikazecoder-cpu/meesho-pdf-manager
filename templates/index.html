@@ -154,24 +154,56 @@
         <!-- ============ EXCEL COPY VIEW ============ -->
         <div id="excelView" class="hidden mt-6 fade-in">
             <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-                <div class="bg-gray-50 px-6 py-4 flex items-center justify-between border-b border-gray-200">
+                <div class="bg-gray-50 px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-gray-200">
                     <div>
-                        <span class="text-sm font-bold text-gray-800">📋 Excel-Ready Data (Tab-Separated)</span>
-                        <p class="text-xs text-gray-500 mt-0.5">Reflects selected delivery partners · Click copy, paste into spreadsheet</p>
+                        <span class="text-sm font-bold text-gray-800">📋 Excel-Ready View</span>
+                        <p class="text-xs text-gray-500 mt-0.5">Select fields below, then click Copy to paste directly into Excel / Google Sheets</p>
                     </div>
                     <button onclick="copyExcelData()" id="copyBtn"
-                        class="px-4 py-2 bg-emerald-600 text-white text-xs font-bold rounded-xl hover:bg-emerald-700 transition-all flex items-center gap-2 shadow-sm">
+                        class="px-4 py-2 bg-emerald-600 text-white text-xs font-bold rounded-xl hover:bg-emerald-700 transition-all flex items-center gap-2 shadow-sm self-start sm:self-auto">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/>
                         </svg>
                         Copy for Excel
                     </button>
                 </div>
-                <div class="p-4">
-                    <textarea id="excelData" readonly
-                        class="w-full font-mono text-xs bg-gray-50 border border-gray-200 rounded-xl p-4 focus:outline-none focus:ring-2 focus:ring-indigo-500 leading-relaxed text-gray-800"
-                        rows="22" style="tab-size: 4; resize: vertical;"></textarea>
+
+                <!-- Field / Section Selector -->
+                <div class="px-6 py-3 bg-indigo-50/50 border-b border-gray-200 flex flex-wrap items-center gap-4">
+                    <span class="text-xs font-bold text-gray-600 uppercase tracking-wider">Include Fields:</span>
+                    <label class="inline-flex items-center gap-2 text-xs font-semibold text-gray-700 cursor-pointer select-none">
+                        <input type="checkbox" id="excelFieldCourier" class="excel-field-cb w-4 h-4 rounded accent-indigo-600" checked onchange="updateTotals()">
+                        Courier Breakdown
+                    </label>
+                    <label class="inline-flex items-center gap-2 text-xs font-semibold text-gray-700 cursor-pointer select-none">
+                        <input type="checkbox" id="excelFieldOverall" class="excel-field-cb w-4 h-4 rounded accent-indigo-600" checked onchange="updateTotals()">
+                        Overall SKU Total
+                    </label>
+                    <label class="inline-flex items-center gap-2 text-xs font-semibold text-gray-700 cursor-pointer select-none">
+                        <input type="checkbox" id="excelFieldCategory" class="excel-field-cb w-4 h-4 rounded accent-indigo-600" checked onchange="updateTotals()">
+                        By Product Category
+                    </label>
+                    <label class="inline-flex items-center gap-2 text-xs font-semibold text-gray-700 cursor-pointer select-none sm:ml-auto">
+                        <input type="checkbox" id="excelFieldHeaders" class="excel-field-cb w-4 h-4 rounded accent-indigo-600" checked onchange="updateTotals()">
+                        Include Column Headers
+                    </label>
                 </div>
+
+                <!-- Spreadsheet-style Grid Preview -->
+                <div class="overflow-x-auto max-h-[34rem] overflow-y-auto">
+                    <table class="w-full text-left border-collapse font-mono text-xs" id="excelGridTable">
+                        <thead class="sticky top-0 z-10">
+                            <tr class="bg-gray-100 border-b border-gray-300 text-gray-500">
+                                <th class="w-10 px-2 py-1.5 text-center border-r border-gray-300 font-semibold select-none"></th>
+                                <th class="px-4 py-1.5 text-center border-r border-gray-300 font-semibold select-none">A</th>
+                                <th class="px-4 py-1.5 text-center font-semibold select-none w-32">B</th>
+                            </tr>
+                        </thead>
+                        <tbody id="excelGridBody" class="divide-y divide-gray-200 bg-white">
+                        </tbody>
+                    </table>
+                </div>
+                <textarea id="excelData" class="sr-only" readonly aria-hidden="true"></textarea>
             </div>
         </div>
 
@@ -409,14 +441,33 @@
         // ── Copy Excel data ──────────────────────────────────
         function copyExcelData() {
             const textarea = document.getElementById('excelData');
-            textarea.select();
-            navigator.clipboard.writeText(textarea.value).then(() => {
+            const text = textarea ? textarea.value : '';
+            const onCopied = () => {
                 const btn = document.getElementById('copyBtn');
                 const orig = btn.innerHTML;
                 btn.innerHTML = '✅ Copied to Clipboard!';
                 btn.classList.replace('bg-emerald-600', 'bg-gray-800');
                 setTimeout(() => { btn.innerHTML = orig; btn.classList.replace('bg-gray-800', 'bg-emerald-600'); }, 2000);
-            });
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(onCopied).catch(() => {
+                    textarea.select();
+                    document.execCommand('copy');
+                    onCopied();
+                });
+            } else {
+                textarea.select();
+                document.execCommand('copy');
+                onCopied();
+            }
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
         }
 
         // ── Data from server (safe JSON) ─────────────────────
@@ -433,31 +484,91 @@
             updateTotals();
         }
 
-        function generateExcelText(checked) {
-            const lines = [];
-            checked.forEach(courier => {
-                const items = courierSkuData[courier] || [];
-                lines.push(courier);
-                lines.push('SKU\tQty');
-                let sub = 0;
-                items.forEach(([sku, qty]) => { lines.push(`${sku}\t${qty}`); sub += qty; });
-                lines.push(`Subtotal\t${sub}`);
-                lines.push('');
-            });
-            // Overall
-            const skuMap = {};
-            checked.forEach(courier => {
-                (courierSkuData[courier] || []).forEach(([sku, qty]) => {
-                    skuMap[sku] = (skuMap[sku] || 0) + qty;
+        function buildExcelRows(checked, sortedOverall, grandTotal, sortedCats, catTotal) {
+            const includeCourier = document.getElementById('excelFieldCourier')?.checked ?? true;
+            const includeOverall = document.getElementById('excelFieldOverall')?.checked ?? true;
+            const includeCategory = document.getElementById('excelFieldCategory')?.checked ?? true;
+            const includeHeaders = document.getElementById('excelFieldHeaders')?.checked ?? true;
+
+            const rows = []; // [colA, colB, type]
+
+            if (includeCourier) {
+                checked.forEach(courier => {
+                    const items = courierSkuData[courier] || [];
+                    rows.push([courier, '', 'section']);
+                    if (includeHeaders) rows.push(['SKU', 'Qty', 'header']);
+                    let sub = 0;
+                    items.forEach(([sku, qty]) => {
+                        rows.push([sku, qty, 'data']);
+                        sub += qty;
+                    });
+                    rows.push(['Subtotal', sub, 'total']);
+                    rows.push(['', '', 'blank']);
                 });
-            });
-            const sortedOverall = Object.entries(skuMap).sort((a, b) => b[1] - a[1]);
-            const grand = sortedOverall.reduce((s, [, q]) => s + q, 0);
-            lines.push('Overall Total');
-            lines.push('SKU\tQty');
-            sortedOverall.forEach(([sku, qty]) => lines.push(`${sku}\t${qty}`));
-            lines.push(`Grand Total\t${grand}`);
-            return lines.join('\n');
+            }
+
+            if (includeOverall) {
+                rows.push(['Overall Total', '', 'section']);
+                if (includeHeaders) rows.push(['SKU', 'Qty', 'header']);
+                sortedOverall.forEach(([sku, qty]) => rows.push([sku, qty, 'data']));
+                rows.push(['Grand Total', grandTotal, 'total']);
+                rows.push(['', '', 'blank']);
+            }
+
+            if (includeCategory) {
+                rows.push(['By Product Category', '', 'section']);
+                if (includeHeaders) rows.push(['Category', 'Qty', 'header']);
+                sortedCats.forEach(([cat, qty]) => rows.push([cat, qty, 'data']));
+                rows.push(['Category Grand Total', catTotal, 'total']);
+            }
+
+            // Trim trailing blank rows
+            while (rows.length && rows[rows.length - 1][2] === 'blank') {
+                rows.pop();
+            }
+            return rows;
+        }
+
+        function renderExcelView(rows) {
+            const excelArea = document.getElementById('excelData');
+            if (excelArea) {
+                excelArea.value = rows.map(([a, b, type]) => type === 'blank' ? '' : (b === '' ? a : `${a}\t${b}`)).join('\n');
+            }
+
+            const gridBody = document.getElementById('excelGridBody');
+            if (!gridBody) return;
+
+            if (!rows.length) {
+                gridBody.innerHTML = '<tr><td colspan="3" class="px-6 py-8 text-center text-gray-400">Select at least one courier and one field to preview.</td></tr>';
+                return;
+            }
+
+            gridBody.innerHTML = rows.map(([a, b, type], idx) => {
+                const rowNum = idx + 1;
+                let rowClass = 'hover:bg-blue-50/40';
+                let cellAClass = 'text-gray-800';
+                let cellBClass = 'text-gray-800 text-right';
+                if (type === 'section') {
+                    rowClass = 'bg-indigo-50/70 font-bold';
+                    cellAClass = 'text-indigo-800';
+                } else if (type === 'header') {
+                    rowClass = 'bg-gray-50 font-semibold';
+                    cellAClass = 'text-gray-600';
+                    cellBClass = 'text-gray-600 text-right';
+                } else if (type === 'total') {
+                    rowClass = 'bg-emerald-50/70 font-bold';
+                    cellAClass = 'text-emerald-900';
+                    cellBClass = 'text-emerald-900 text-right';
+                } else if (type === 'blank') {
+                    rowClass = 'h-5 bg-gray-50/30';
+                }
+                return `
+                    <tr class="${rowClass}">
+                        <td class="px-2 py-1.5 text-center border-r border-gray-200 bg-gray-50 text-gray-400 select-none">${rowNum}</td>
+                        <td class="px-4 py-1.5 border-r border-gray-200 ${cellAClass}">${escapeHtml(a)}</td>
+                        <td class="px-4 py-1.5 ${cellBClass}">${escapeHtml(b)}</td>
+                    </tr>`;
+            }).join('');
         }
 
         function updateTotals() {
@@ -476,15 +587,16 @@
                 });
             });
 
+            const sortedOverall = Object.entries(skuTotals).sort((a, b) => b[1] - a[1]);
+            const grandTotal = sortedOverall.reduce((s, [, q]) => s + q, 0);
+
             // Update overall SKU table
             const overallBody = document.getElementById('overallSkuBody');
             if (overallBody) {
-                const sorted = Object.entries(skuTotals).sort((a, b) => b[1] - a[1]);
-                const grandTotal = sorted.reduce((s, [, q]) => s + q, 0);
-                overallBody.innerHTML = sorted.map(([sku, qty], i) => `
+                overallBody.innerHTML = sortedOverall.map(([sku, qty], i) => `
                     <tr class="hover:bg-gray-50/70 transition-colors">
                         <td class="px-6 py-3 text-xs text-gray-400 font-mono">${i + 1}</td>
-                        <td class="px-6 py-3"><span class="text-sm font-mono font-semibold text-gray-800">${sku}</span></td>
+                        <td class="px-6 py-3"><span class="text-sm font-mono font-semibold text-gray-800">${escapeHtml(sku)}</span></td>
                         <td class="px-6 py-3 text-right">
                             <span class="inline-flex items-center justify-center min-w-8 h-8 px-2.5 bg-gray-100 text-gray-800 rounded-lg text-xs font-bold">${qty}</span>
                         </td>
@@ -492,10 +604,6 @@
                 document.getElementById('grandTotalCell').textContent = grandTotal;
                 document.getElementById('grandTotalBadge').textContent = grandTotal + ' Total Units';
             }
-
-            // Update Excel textarea dynamically
-            const excelArea = document.getElementById('excelData');
-            if (excelArea) excelArea.value = generateExcelText(checked);
 
             // Recompute category totals
             const catTotals = {};
@@ -505,15 +613,16 @@
                 });
             });
 
+            const sortedCats = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
+            const catTotal = sortedCats.reduce((s, [, q]) => s + q, 0);
+
             const categoryBody = document.getElementById('categoryBody');
             if (categoryBody) {
-                const sortedCats = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
-                const catTotal = sortedCats.reduce((s, [, q]) => s + q, 0);
                 const noData = '<tr><td colspan="3" class="px-6 py-6 text-center text-sm text-gray-400">No couriers selected or no category matches found.</td></tr>';
                 categoryBody.innerHTML = sortedCats.map(([cat, qty], i) => `
                     <tr class="hover:bg-indigo-50/40 transition-colors">
                         <td class="px-6 py-3 text-xs text-gray-400 font-mono">${i + 1}</td>
-                        <td class="px-6 py-3"><span class="text-sm font-semibold text-gray-800 capitalize">${cat}</span></td>
+                        <td class="px-6 py-3"><span class="text-sm font-semibold text-gray-800 capitalize">${escapeHtml(cat)}</span></td>
                         <td class="px-6 py-3 text-right">
                             <span class="inline-flex items-center justify-center min-w-8 h-8 px-2.5 bg-indigo-100 text-indigo-700 rounded-lg text-xs font-bold">${qty}</span>
                         </td>
@@ -521,6 +630,10 @@
                 document.getElementById('categoryTotalCell').textContent = catTotal || '—';
                 document.getElementById('categoryGrandBadge').textContent = (catTotal || '—') + ' Total Units';
             }
+
+            // Update Excel grid & clipboard text
+            const excelRows = buildExcelRows(checked, sortedOverall, grandTotal, sortedCats, catTotal);
+            renderExcelView(excelRows);
         }
 
         // Run on page load
