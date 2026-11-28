@@ -28,8 +28,9 @@ os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 ADMIN_USER = "mgadmin"
 ADMIN_PASS = "msh@2026"
 
-# --- Mapping file ---
+# --- Mapping & Excel columns files ---
 MAPPING_FILE = os.path.join(os.path.dirname(__file__), 'mapping.json')
+EXCEL_COLUMNS_FILE = os.path.join(os.path.dirname(__file__), 'excel_columns.json')
 
 
 def load_mapping():
@@ -42,6 +43,18 @@ def load_mapping():
 def save_mapping(mapping):
     with open(MAPPING_FILE, 'w', encoding='utf-8') as f:
         json.dump(mapping, f, indent=2, ensure_ascii=False)
+
+
+def load_excel_columns():
+    if os.path.exists(EXCEL_COLUMNS_FILE):
+        with open(EXCEL_COLUMNS_FILE, 'r', encoding='utf-8') as f:
+            return json.load(f)
+    return []
+
+
+def save_excel_columns(columns):
+    with open(EXCEL_COLUMNS_FILE, 'w', encoding='utf-8') as f:
+        json.dump(columns, f, indent=2, ensure_ascii=False)
 
 
 def apply_category_mapping(courier_groups, mapping):
@@ -110,7 +123,14 @@ def logout():
 @login_required
 def mapping_page():
     mapping = load_mapping()
-    return render_template('mapping.html', mapping=mapping)
+    excel_columns = load_excel_columns()
+    categories = sorted({v.strip() for v in mapping.values() if v and v.strip()}, key=str.lower)
+    return render_template(
+        'mapping.html',
+        mapping=mapping,
+        excel_columns=excel_columns,
+        categories=categories,
+    )
 
 
 @app.route('/mapping/save', methods=['POST'])
@@ -129,6 +149,24 @@ def mapping_save():
     return redirect(url_for('mapping_page'))
 
 
+@app.route('/mapping/excel-columns/save', methods=['POST'])
+@login_required
+def excel_columns_save():
+    headers = request.form.getlist('col_header[]')
+    categories = request.form.getlist('col_category[]')
+    mapping = load_mapping()
+    valid_categories = {v.strip() for v in mapping.values() if v and v.strip()}
+    new_columns = []
+    for header, category in zip(headers, categories):
+        header = header.strip()
+        category = category.strip()
+        if header and category and (category in valid_categories or category == 'Other'):
+            new_columns.append({'header': header, 'category': category})
+    save_excel_columns(new_columns)
+    flash(f'Excel format saved — {len(new_columns)} columns configured.', 'success')
+    return redirect(url_for('mapping_page'))
+
+
 # ─────────────────────────────────────────────
 # Main pages
 # ─────────────────────────────────────────────
@@ -138,6 +176,7 @@ def manifest():
     data = None
     error = None
     category_by_courier_json = '{}'
+    excel_columns_json = json.dumps(load_excel_columns())
 
     if request.method == 'POST':
         file = request.files.get('pdf')
@@ -180,6 +219,7 @@ def manifest():
         data=data,
         error=error,
         category_by_courier_json=category_by_courier_json,
+        excel_columns_json=excel_columns_json,
     )
 
 
@@ -188,6 +228,7 @@ def labels():
     data = None
     error = None
     category_by_courier_json = '{}'
+    excel_columns_json = json.dumps(load_excel_columns())
 
     if request.method == 'POST':
         file = request.files.get('pdf')
@@ -230,6 +271,7 @@ def labels():
         data=data,
         error=error,
         category_by_courier_json=category_by_courier_json,
+        excel_columns_json=excel_columns_json,
     )
 
 
