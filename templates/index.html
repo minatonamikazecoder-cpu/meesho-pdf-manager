@@ -160,7 +160,12 @@
             <span class="text-xs text-gray-500 font-medium">Excel format &amp; detailed grid shown below</span>
         </div>
 
-        <!-- ============ HORIZONTAL EXCEL FORMAT (@file format — FIRST) ============ -->
+        <!-- ============ DYNAMIC SECTIONS (ORDERED & TOGGLED FROM ADMIN) ============ -->
+        {% for sec in ui_config %}
+        {% if sec.visible %}
+
+        {% if sec.id == 'horizontal_excel' %}
+        <!-- ============ HORIZONTAL EXCEL FORMAT (@file format) ============ -->
         <div id="horizontalExcelSection" class="mb-6 fade-in">
             <div class="bg-white rounded-2xl border-2 border-emerald-200 shadow-sm overflow-hidden">
                 <div class="bg-emerald-50 px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-emerald-200">
@@ -186,7 +191,8 @@
             </div>
         </div>
 
-        <!-- ============ EXCEL COPY VIEW (DETAILED GRID — ALWAYS VISIBLE) ============ -->
+        {% elif sec.id == 'detailed_excel' %}
+        <!-- ============ EXCEL COPY VIEW (DETAILED GRID) ============ -->
         <div id="excelView" class="mb-8 fade-in">
             <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
                 <div class="bg-gray-50 px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-gray-200">
@@ -242,7 +248,8 @@
             </div>
         </div>
 
-        <!-- ============ OVERALL TOTAL & CATEGORY (ABOVE COURIER CARDS) ============ -->
+        {% elif sec.id == 'overall_total' %}
+        <!-- ============ OVERALL TOTAL (SKU) ============ -->
         <div class="mb-6 fade-in">
             <div class="bg-white rounded-2xl border-2 border-gray-900 overflow-hidden shadow-lg">
                 <div class="bg-gray-900 px-6 py-4 flex items-center justify-between">
@@ -301,6 +308,7 @@
             </div>
         </div>
 
+        {% elif sec.id == 'category_total' %}
         <!-- ============ BY CATEGORY ============ -->
         <div class="mb-8 fade-in">
             <div class="bg-white rounded-2xl border-2 border-indigo-200 overflow-hidden shadow-lg">
@@ -346,6 +354,7 @@
             </div>
         </div>
 
+        {% elif sec.id == 'courier_cards' %}
         <!-- ============ CARD VIEW (PER-COURIER BREAKDOWN) ============ -->
         <div id="cardView">
             {% set courier_colors = {
@@ -412,8 +421,11 @@
                 </div>
             </div>
             {% endfor %}
-
         </div><!-- end cardView -->
+        {% endif %}
+
+        {% endif %}
+        {% endfor %}
 
         {% endif %}
     </main>
@@ -508,6 +520,7 @@
         const categoryByCourier = {{ category_by_courier_json | safe }};
         const courierSkuData = {% if data and data.courier_groups_json %}{{ data.courier_groups_json | safe }}{% else %}{}{% endif %};
         const excelColumns = {{ excel_columns_json | safe }};
+        const uiConfig = {{ ui_config_json | safe }};
         const reportDate = {{ (data.date if data else '') | tojson }};
         // courierSkuData shape: { courier: [[sku, qty], ...] }
 
@@ -584,37 +597,38 @@
             const includeHeaders = document.getElementById('excelFieldHeaders')?.checked ?? true;
 
             const rows = []; // [colA, colB, type]
+            const gridOrder = uiConfig
+                .map(s => s.id)
+                .filter(id => id === 'overall_total' || id === 'category_total' || id === 'courier_cards');
 
-            if (includeOverall) {
-                rows.push(['Overall Total', '', 'section']);
-                if (includeHeaders) rows.push(['SKU', 'Qty', 'header']);
-                sortedOverall.forEach(([sku, qty]) => rows.push([sku, qty, 'data']));
-                rows.push(['Grand Total', grandTotal, 'total']);
-                rows.push(['', '', 'blank']);
-            }
-
-            if (includeCategory) {
-                rows.push(['By Product Category', '', 'section']);
-                if (includeHeaders) rows.push(['Category', 'Qty', 'header']);
-                sortedCats.forEach(([cat, qty]) => rows.push([cat, qty, 'data']));
-                rows.push(['Category Grand Total', catTotal, 'total']);
-                rows.push(['', '', 'blank']);
-            }
-
-            if (includeCourier) {
-                checked.forEach(courier => {
-                    const items = courierSkuData[courier] || [];
-                    rows.push([courier, '', 'section']);
+            gridOrder.forEach(secId => {
+                if (secId === 'overall_total' && includeOverall) {
+                    rows.push(['Overall Total', '', 'section']);
                     if (includeHeaders) rows.push(['SKU', 'Qty', 'header']);
-                    let sub = 0;
-                    items.forEach(([sku, qty]) => {
-                        rows.push([sku, qty, 'data']);
-                        sub += qty;
-                    });
-                    rows.push(['Subtotal', sub, 'total']);
+                    sortedOverall.forEach(([sku, qty]) => rows.push([sku, qty, 'data']));
+                    rows.push(['Grand Total', grandTotal, 'total']);
                     rows.push(['', '', 'blank']);
-                });
-            }
+                } else if (secId === 'category_total' && includeCategory) {
+                    rows.push(['By Product Category', '', 'section']);
+                    if (includeHeaders) rows.push(['Category', 'Qty', 'header']);
+                    sortedCats.forEach(([cat, qty]) => rows.push([cat, qty, 'data']));
+                    rows.push(['Category Grand Total', catTotal, 'total']);
+                    rows.push(['', '', 'blank']);
+                } else if (secId === 'courier_cards' && includeCourier) {
+                    checked.forEach(courier => {
+                        const items = courierSkuData[courier] || [];
+                        rows.push([courier, '', 'section']);
+                        if (includeHeaders) rows.push(['SKU', 'Qty', 'header']);
+                        let sub = 0;
+                        items.forEach(([sku, qty]) => {
+                            rows.push([sku, qty, 'data']);
+                            sub += qty;
+                        });
+                        rows.push(['Subtotal', sub, 'total']);
+                        rows.push(['', '', 'blank']);
+                    });
+                }
+            });
 
             // Trim trailing blank rows
             while (rows.length && rows[rows.length - 1][2] === 'blank') {

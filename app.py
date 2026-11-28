@@ -28,9 +28,18 @@ os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 ADMIN_USER = "mgadmin"
 ADMIN_PASS = "msh@2026"
 
-# --- Mapping & Excel columns files ---
+# --- Mapping, Excel columns & UI config files ---
 MAPPING_FILE = os.path.join(os.path.dirname(__file__), 'mapping.json')
 EXCEL_COLUMNS_FILE = os.path.join(os.path.dirname(__file__), 'excel_columns.json')
+UI_CONFIG_FILE = os.path.join(os.path.dirname(__file__), 'ui_config.json')
+
+DEFAULT_UI_CONFIG = [
+    {"id": "horizontal_excel", "label": "Sheet Row Format (Ready to Paste)", "visible": True},
+    {"id": "detailed_excel", "label": "Excel-Ready Detailed Grid", "visible": True},
+    {"id": "overall_total", "label": "Overall Total (By SKU)", "visible": True},
+    {"id": "category_total", "label": "By Product Category", "visible": True},
+    {"id": "courier_cards", "label": "Per-Courier Breakdown Cards", "visible": True},
+]
 
 
 def load_mapping():
@@ -55,6 +64,24 @@ def load_excel_columns():
 def save_excel_columns(columns):
     with open(EXCEL_COLUMNS_FILE, 'w', encoding='utf-8') as f:
         json.dump(columns, f, indent=2, ensure_ascii=False)
+
+
+def load_ui_config():
+    if os.path.exists(UI_CONFIG_FILE):
+        with open(UI_CONFIG_FILE, 'r', encoding='utf-8') as f:
+            saved = json.load(f)
+        # Ensure any new default sections are appended if missing
+        saved_ids = {s.get('id') for s in saved}
+        for d in DEFAULT_UI_CONFIG:
+            if d['id'] not in saved_ids:
+                saved.append(dict(d))
+        return saved
+    return [dict(d) for d in DEFAULT_UI_CONFIG]
+
+
+def save_ui_config(config):
+    with open(UI_CONFIG_FILE, 'w', encoding='utf-8') as f:
+        json.dump(config, f, indent=2, ensure_ascii=False)
 
 
 def apply_category_mapping(courier_groups, mapping):
@@ -124,11 +151,13 @@ def logout():
 def mapping_page():
     mapping = load_mapping()
     excel_columns = load_excel_columns()
+    ui_config = load_ui_config()
     categories = sorted({v.strip() for v in mapping.values() if v and v.strip()}, key=str.lower)
     return render_template(
         'mapping.html',
         mapping=mapping,
         excel_columns=excel_columns,
+        ui_config=ui_config,
         categories=categories,
     )
 
@@ -167,6 +196,30 @@ def excel_columns_save():
     return redirect(url_for('mapping_page'))
 
 
+@app.route('/mapping/ui-config/save', methods=['POST'])
+@login_required
+def ui_config_save():
+    section_ids = request.form.getlist('section_id[]')
+    visible_ids = set(request.form.getlist('section_visible[]'))
+    label_map = {d['id']: d['label'] for d in DEFAULT_UI_CONFIG}
+    new_config = []
+    seen = set()
+    for sid in section_ids:
+        if sid in label_map and sid not in seen:
+            seen.add(sid)
+            new_config.append({
+                'id': sid,
+                'label': label_map[sid],
+                'visible': sid in visible_ids,
+            })
+    for d in DEFAULT_UI_CONFIG:
+        if d['id'] not in seen:
+            new_config.append(dict(d))
+    save_ui_config(new_config)
+    flash('UI layout & section order saved.', 'success')
+    return redirect(url_for('mapping_page'))
+
+
 # ─────────────────────────────────────────────
 # Main pages
 # ─────────────────────────────────────────────
@@ -177,6 +230,8 @@ def manifest():
     error = None
     category_by_courier_json = '{}'
     excel_columns_json = json.dumps(load_excel_columns())
+    ui_config = load_ui_config()
+    ui_config_json = json.dumps(ui_config)
 
     if request.method == 'POST':
         file = request.files.get('pdf')
@@ -220,6 +275,8 @@ def manifest():
         error=error,
         category_by_courier_json=category_by_courier_json,
         excel_columns_json=excel_columns_json,
+        ui_config=ui_config,
+        ui_config_json=ui_config_json,
     )
 
 
@@ -229,6 +286,8 @@ def labels():
     error = None
     category_by_courier_json = '{}'
     excel_columns_json = json.dumps(load_excel_columns())
+    ui_config = load_ui_config()
+    ui_config_json = json.dumps(ui_config)
 
     if request.method == 'POST':
         file = request.files.get('pdf')
@@ -272,6 +331,8 @@ def labels():
         error=error,
         category_by_courier_json=category_by_courier_json,
         excel_columns_json=excel_columns_json,
+        ui_config=ui_config,
+        ui_config_json=ui_config_json,
     )
 
 

@@ -1,0 +1,27 @@
+[
+  {
+    "id": "horizontal_excel",
+    "label": "Sheet Row Format (Ready to Paste)",
+    "visible": true
+  },
+  {
+    "id": "detailed_excel",
+    "label": "Excel-Ready Detailed Grid",
+    "visible": true
+  },
+  {
+    "id": "overall_total",
+    "label": "Overall Total (By SKU)",
+    "visible": true
+  },
+  {
+    "id": "category_total",
+    "label": "By Product Category",
+    "visible": true
+  },
+  {
+    "id": "courier_cards",
+    "label": "Per-Courier Breakdown Cards",
+    "visible": true
+  }
+]
