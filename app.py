@@ -150,15 +150,10 @@ def logout():
 @login_required
 def mapping_page():
     mapping = load_mapping()
-    excel_columns = load_excel_columns()
-    ui_config = load_ui_config()
-    categories = sorted({v.strip() for v in mapping.values() if v and v.strip()}, key=str.lower)
     return render_template(
         'mapping.html',
+        admin_tab='mapping',
         mapping=mapping,
-        excel_columns=excel_columns,
-        ui_config=ui_config,
-        categories=categories,
     )
 
 
@@ -178,6 +173,20 @@ def mapping_save():
     return redirect(url_for('mapping_page'))
 
 
+@app.route('/mapping/excel-format', methods=['GET'])
+@login_required
+def excel_format_page():
+    mapping = load_mapping()
+    excel_columns = load_excel_columns()
+    categories = sorted({v.strip() for v in mapping.values() if v and v.strip()}, key=str.lower)
+    return render_template(
+        'admin_excel.html',
+        admin_tab='excel',
+        excel_columns=excel_columns,
+        categories=categories,
+    )
+
+
 @app.route('/mapping/excel-columns/save', methods=['POST'])
 @login_required
 def excel_columns_save():
@@ -193,7 +202,18 @@ def excel_columns_save():
             new_columns.append({'header': header, 'category': category})
     save_excel_columns(new_columns)
     flash(f'Excel format saved — {len(new_columns)} columns configured.', 'success')
-    return redirect(url_for('mapping_page'))
+    return redirect(url_for('excel_format_page'))
+
+
+@app.route('/mapping/ui-layout', methods=['GET'])
+@login_required
+def ui_layout_page():
+    ui_config = load_ui_config()
+    return render_template(
+        'admin_ui.html',
+        admin_tab='ui',
+        ui_config=ui_config,
+    )
 
 
 @app.route('/mapping/ui-config/save', methods=['POST'])
@@ -217,7 +237,7 @@ def ui_config_save():
             new_config.append(dict(d))
     save_ui_config(new_config)
     flash('UI layout & section order saved.', 'success')
-    return redirect(url_for('mapping_page'))
+    return redirect(url_for('ui_layout_page'))
 
 
 # ─────────────────────────────────────────────
