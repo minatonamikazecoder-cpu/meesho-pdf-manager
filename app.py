@@ -190,16 +190,33 @@ def excel_format_page():
 @app.route('/mapping/excel-columns/save', methods=['POST'])
 @login_required
 def excel_columns_save():
-    headers = request.form.getlist('col_header[]')
-    categories = request.form.getlist('col_category[]')
     mapping = load_mapping()
     valid_categories = {v.strip() for v in mapping.values() if v and v.strip()}
+    valid_categories.add('Other')
+
+    columns_json_raw = request.form.get('columns_json', '').strip()
     new_columns = []
-    for header, category in zip(headers, categories):
-        header = header.strip()
-        category = category.strip()
-        if header and category and (category in valid_categories or category == 'Other'):
-            new_columns.append({'header': header, 'category': category})
+
+    if columns_json_raw:
+        try:
+            parsed = json.loads(columns_json_raw)
+            for item in parsed:
+                header = str(item.get('header', '')).strip()
+                raw_cats = item.get('categories', [])
+                cats = [str(c).strip() for c in raw_cats if str(c).strip() in valid_categories]
+                if header and cats:
+                    new_columns.append({'header': header, 'categories': cats})
+        except Exception:
+            pass
+    else:
+        headers = request.form.getlist('col_header[]')
+        categories = request.form.getlist('col_category[]')
+        for header, category in zip(headers, categories):
+            header = header.strip()
+            category = category.strip()
+            if header and category in valid_categories:
+                new_columns.append({'header': header, 'categories': [category]})
+
     save_excel_columns(new_columns)
     flash(f'Excel format saved — {len(new_columns)} columns configured.', 'success')
     return redirect(url_for('excel_format_page'))

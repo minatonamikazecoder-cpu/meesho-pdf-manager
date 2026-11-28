@@ -561,8 +561,13 @@
             ];
 
             excelColumns.forEach(col => {
-                const key = (col.category || '').trim().toLowerCase();
-                const qty = lowerCatTotals[key] || 0;
+                const cats = Array.isArray(col.categories)
+                    ? col.categories
+                    : (col.category ? [col.category] : []);
+                const qty = cats.reduce((sum, c) => {
+                    const key = (c || '').trim().toLowerCase();
+                    return sum + (lowerCatTotals[key] || 0);
+                }, 0);
                 rowSum += qty;
                 valuesForCopy.push(qty > 0 ? String(qty) : '');
                 dataCells.push(

@@ -6,14 +6,14 @@
     <div class="bg-emerald-50 px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-emerald-200">
         <div>
             <h2 class="text-base sm:text-lg font-bold text-emerald-900">📊 Excel Export Format (Columns &amp; Order)</h2>
-            <p class="text-xs text-emerald-700 mt-0.5">Date is always first and Total is always last · Each column maps to a category from your SKU Mapping</p>
+            <p class="text-xs text-emerald-700 mt-0.5">Date is always first and Total is always last · Select one or multiple categories per column</p>
         </div>
         <div class="flex items-center gap-2">
             <button type="button" onclick="addExcelColRow()"
                     class="flex-1 sm:flex-none px-3.5 py-2 bg-white border border-emerald-300 hover:bg-emerald-100 text-emerald-800 font-semibold text-xs rounded-xl transition-all">
                 + Add Column
             </button>
-            <button type="button" onclick="document.getElementById('excelColumnsForm').requestSubmit()"
+            <button type="button" onclick="submitExcelColumns()"
                     class="flex-1 sm:flex-none px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-xl transition-all shadow-sm">
                 💾 Save Excel Format
             </button>
@@ -21,41 +21,48 @@
     </div>
 
     <form method="POST" action="/mapping/excel-columns/save" id="excelColumnsForm">
+        <input type="hidden" name="columns_json" id="columnsJsonInput">
         <div class="overflow-x-auto">
-            <table class="w-full text-left min-w-[600px]">
+            <table class="w-full text-left min-w-[680px]">
                 <thead>
                     <tr class="border-b border-gray-100 bg-gray-50">
                         <th class="px-4 sm:px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider w-14">Order</th>
-                        <th class="px-4 sm:px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Excel Column Header</th>
-                        <th class="px-4 sm:px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider w-52 sm:w-64">Mapped Category</th>
+                        <th class="px-4 sm:px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider w-64 sm:w-72">Excel Column Header</th>
+                        <th class="px-4 sm:px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Mapped Categories (select 1 or more)</th>
                         <th class="px-3 sm:px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider w-24 text-center">Move</th>
                         <th class="px-3 sm:px-5 py-3 w-12"></th>
                     </tr>
                 </thead>
-                <tbody id="excelColsBody" class="divide-y divide-gray-50">
+                <tbody id="excelColsBody" class="divide-y divide-gray-100">
                     {% for col in excel_columns %}
+                    {% set selected_cats = col.categories if col.categories is defined else ([col.category] if col.category is defined else []) %}
                     <tr class="excel-col-row hover:bg-gray-50/60 transition-colors">
-                        <td class="px-4 sm:px-5 py-2.5 text-xs text-gray-400 font-mono col-num">{{ loop.index }}</td>
-                        <td class="px-4 sm:px-5 py-2.5">
-                            <input type="text" name="col_header[]" value="{{ col.header }}" required
-                                   class="row-input w-full px-3 py-1.5 border border-gray-200 rounded-lg text-sm text-gray-800 bg-gray-50 hover:bg-white">
+                        <td class="px-4 sm:px-5 py-3 text-xs text-gray-400 font-mono col-num align-top">{{ loop.index }}</td>
+                        <td class="px-4 sm:px-5 py-3 align-top">
+                            <input type="text" value="{{ col.header }}" required
+                                   class="col-header-input row-input w-full px-3 py-1.5 border border-gray-200 rounded-lg text-sm text-gray-800 bg-gray-50 hover:bg-white">
                         </td>
-                        <td class="px-4 sm:px-5 py-2.5">
-                            <select name="col_category[]" required
-                                    class="row-input w-full px-3 py-1.5 border border-gray-200 rounded-lg text-sm text-gray-800 bg-gray-50 hover:bg-white">
-                                {% for cat in categories %}
-                                <option value="{{ cat }}" {% if col.category == cat %}selected{% endif %}>{{ cat }}</option>
+                        <td class="px-4 sm:px-5 py-3">
+                            <div class="flex flex-wrap gap-1.5">
+                                {% for cat in categories + ['Other'] %}
+                                <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium cursor-pointer select-none transition-all
+                                              {% if cat in selected_cats %}bg-emerald-50 border-emerald-400 text-emerald-800{% else %}bg-white border-gray-200 text-gray-600 hover:bg-gray-50{% endif %}">
+                                    <input type="checkbox" value="{{ cat }}"
+                                           class="col-cat-cb w-3.5 h-3.5 rounded accent-emerald-600"
+                                           onchange="toggleCatPill(this)"
+                                           {% if cat in selected_cats %}checked{% endif %}>
+                                    {{ cat }}
+                                </label>
                                 {% endfor %}
-                                <option value="Other" {% if col.category == 'Other' %}selected{% endif %}>Other</option>
-                            </select>
+                            </div>
                         </td>
-                        <td class="px-3 sm:px-5 py-2.5 text-center">
+                        <td class="px-3 sm:px-5 py-3 text-center align-top">
                             <div class="inline-flex items-center gap-1">
                                 <button type="button" onclick="moveExcelCol(this, -1)" class="px-2.5 py-1.5 text-xs bg-gray-100 hover:bg-gray-200 rounded text-gray-600" title="Move up">▲</button>
                                 <button type="button" onclick="moveExcelCol(this, 1)" class="px-2.5 py-1.5 text-xs bg-gray-100 hover:bg-gray-200 rounded text-gray-600" title="Move down">▼</button>
                             </div>
                         </td>
-                        <td class="px-3 sm:px-5 py-2.5 text-center">
+                        <td class="px-3 sm:px-5 py-3 text-center align-top">
                             <button type="button" onclick="deleteExcelCol(this)"
                                     class="text-gray-400 hover:text-red-500 transition-colors text-lg leading-none font-bold px-2 py-1" title="Delete column">×</button>
                         </td>
@@ -70,7 +77,18 @@
 
 {% block scripts %}
 <script>
-    const availableCategories = {{ categories | tojson }};
+    const availableCategories = {{ (categories + ['Other']) | tojson }};
+
+    function toggleCatPill(cb) {
+        const label = cb.closest('label');
+        if (cb.checked) {
+            label.classList.remove('bg-white', 'border-gray-200', 'text-gray-600', 'hover:bg-gray-50');
+            label.classList.add('bg-emerald-50', 'border-emerald-400', 'text-emerald-800');
+        } else {
+            label.classList.add('bg-white', 'border-gray-200', 'text-gray-600', 'hover:bg-gray-50');
+            label.classList.remove('bg-emerald-50', 'border-emerald-400', 'text-emerald-800');
+        }
+    }
 
     function updateExcelColNums() {
         document.querySelectorAll('#excelColsBody tr.excel-col-row .col-num').forEach((el, i) => {
@@ -80,36 +98,39 @@
 
     function addExcelColRow() {
         const tbody = document.getElementById('excelColsBody');
-        const optionsHtml = [...availableCategories, 'Other']
-            .map(c => `<option value="${c.replace(/"/g, '&quot;')}">${c}</option>`)
-            .join('');
+        const pillsHtml = availableCategories.map(c => {
+            const safe = c.replace(/"/g, '&quot;');
+            return `
+                <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium cursor-pointer select-none transition-all bg-white border-gray-200 text-gray-600 hover:bg-gray-50">
+                    <input type="checkbox" value="${safe}" class="col-cat-cb w-3.5 h-3.5 rounded accent-emerald-600" onchange="toggleCatPill(this)">
+                    ${safe}
+                </label>`;
+        }).join('');
+
         const tr = document.createElement('tr');
         tr.className = 'excel-col-row hover:bg-gray-50/60 transition-colors';
         tr.innerHTML = `
-            <td class="px-4 sm:px-5 py-2.5 text-xs text-gray-400 font-mono col-num"></td>
-            <td class="px-4 sm:px-5 py-2.5">
-                <input type="text" name="col_header[]" placeholder="Column header..." required
-                       class="row-input w-full px-3 py-1.5 border border-emerald-300 rounded-lg text-sm text-gray-800 bg-emerald-50 focus:bg-white">
+            <td class="px-4 sm:px-5 py-3 text-xs text-gray-400 font-mono col-num align-top"></td>
+            <td class="px-4 sm:px-5 py-3 align-top">
+                <input type="text" placeholder="Column header..." required
+                       class="col-header-input row-input w-full px-3 py-1.5 border border-emerald-300 rounded-lg text-sm text-gray-800 bg-emerald-50 focus:bg-white">
             </td>
-            <td class="px-4 sm:px-5 py-2.5">
-                <select name="col_category[]" required
-                        class="row-input w-full px-3 py-1.5 border border-emerald-300 rounded-lg text-sm text-gray-800 bg-emerald-50 focus:bg-white">
-                    ${optionsHtml}
-                </select>
+            <td class="px-4 sm:px-5 py-3">
+                <div class="flex flex-wrap gap-1.5">${pillsHtml}</div>
             </td>
-            <td class="px-3 sm:px-5 py-2.5 text-center">
+            <td class="px-3 sm:px-5 py-3 text-center align-top">
                 <div class="inline-flex items-center gap-1">
                     <button type="button" onclick="moveExcelCol(this, -1)" class="px-2.5 py-1.5 text-xs bg-gray-100 hover:bg-gray-200 rounded text-gray-600" title="Move up">▲</button>
                     <button type="button" onclick="moveExcelCol(this, 1)" class="px-2.5 py-1.5 text-xs bg-gray-100 hover:bg-gray-200 rounded text-gray-600" title="Move down">▼</button>
                 </div>
             </td>
-            <td class="px-3 sm:px-5 py-2.5 text-center">
+            <td class="px-3 sm:px-5 py-3 text-center align-top">
                 <button type="button" onclick="deleteExcelCol(this)"
                         class="text-gray-400 hover:text-red-500 transition-colors text-lg leading-none font-bold px-2 py-1" title="Delete column">×</button>
             </td>`;
         tbody.appendChild(tr);
         updateExcelColNums();
-        tr.querySelector('input[name="col_header[]"]').focus();
+        tr.querySelector('.col-header-input').focus();
     }
 
     function deleteExcelCol(btn) {
@@ -126,6 +147,25 @@
             tbody.insertBefore(row.nextElementSibling, row);
         }
         updateExcelColNums();
+    }
+
+    function submitExcelColumns() {
+        const cols = [];
+        let missingCat = false;
+        document.querySelectorAll('#excelColsBody tr.excel-col-row').forEach(row => {
+            const header = row.querySelector('.col-header-input').value.trim();
+            const cats = Array.from(row.querySelectorAll('.col-cat-cb:checked')).map(cb => cb.value);
+            if (header) {
+                if (cats.length === 0) missingCat = true;
+                cols.push({ header, categories: cats });
+            }
+        });
+        if (missingCat) {
+            alert('Please select at least one category for each column.');
+            return;
+        }
+        document.getElementById('columnsJsonInput').value = JSON.stringify(cols);
+        document.getElementById('excelColumnsForm').submit();
     }
 </script>
 {% endblock %}
