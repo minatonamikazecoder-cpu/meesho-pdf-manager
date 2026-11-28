@@ -116,13 +116,15 @@
         {% if data %}
 
         <!-- ============ COURIER FILTER CHECKBOXES ============ -->
-        <div class="mt-10 mb-2 fade-in bg-white rounded-2xl border border-indigo-100 shadow-sm p-5">
-            <div class="flex items-center gap-2 mb-3">
+        <div class="mt-8 sm:mt-10 mb-2 fade-in bg-white rounded-2xl border border-indigo-100 shadow-sm p-4 sm:p-5">
+            <div class="flex flex-wrap items-center gap-2 mb-3">
                 <span class="text-sm font-bold text-gray-800">🚚 Filter by Delivery Partner</span>
                 <span class="text-xs text-gray-400">(totals update instantly)</span>
-                <button onclick="toggleAllCouriers(true)" class="ml-auto text-xs text-indigo-600 hover:underline font-semibold">Select All</button>
-                <span class="text-gray-300">|</span>
-                <button onclick="toggleAllCouriers(false)" class="text-xs text-indigo-600 hover:underline font-semibold">Clear All</button>
+                <div class="ml-auto flex items-center gap-2">
+                    <button onclick="toggleAllCouriers(true)" class="text-xs text-indigo-600 hover:underline font-semibold">Select All</button>
+                    <span class="text-gray-300">|</span>
+                    <button onclick="toggleAllCouriers(false)" class="text-xs text-indigo-600 hover:underline font-semibold">Clear All</button>
+                </div>
             </div>
             <div class="flex flex-wrap gap-3" id="courierCheckboxes">
                 {% for courier in data.courier_groups.keys() %}
@@ -174,7 +176,7 @@
                         <p class="text-xs text-emerald-700 mt-0.5">Copy button copies <strong>only quantities + total</strong> (without Date) for direct Excel paste · <a href="/mapping" class="underline font-semibold">Edit columns in Admin</a></p>
                     </div>
                     <button onclick="copyHorizontalRow()" id="copyRowBtn"
-                        class="px-4 py-2 bg-emerald-600 text-white text-xs font-bold rounded-xl hover:bg-emerald-700 transition-all flex items-center gap-2 shadow-sm self-start sm:self-auto">
+                        class="w-full sm:w-auto justify-center px-4 py-2.5 sm:py-2 bg-emerald-600 text-white text-xs font-bold rounded-xl hover:bg-emerald-700 transition-all flex items-center gap-2 shadow-sm">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/>
                         </svg>
@@ -201,7 +203,7 @@
                         <p class="text-xs text-gray-500 mt-0.5">Select fields below, then click Copy to paste directly into Excel / Google Sheets</p>
                     </div>
                     <button onclick="copyExcelData()" id="copyBtn"
-                        class="px-4 py-2 bg-emerald-600 text-white text-xs font-bold rounded-xl hover:bg-emerald-700 transition-all flex items-center gap-2 shadow-sm self-start sm:self-auto">
+                        class="w-full sm:w-auto justify-center px-4 py-2.5 sm:py-2 bg-emerald-600 text-white text-xs font-bold rounded-xl hover:bg-emerald-700 transition-all flex items-center gap-2 shadow-sm">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/>
                         </svg>
@@ -252,7 +254,7 @@
         <!-- ============ OVERALL TOTAL (SKU) ============ -->
         <div class="mb-6 fade-in">
             <div class="bg-white rounded-2xl border-2 border-gray-900 overflow-hidden shadow-lg">
-                <div class="bg-gray-900 px-6 py-4 flex items-center justify-between">
+                <div class="bg-gray-900 px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
                     <div class="flex items-center gap-3">
                         <div class="w-8 h-8 bg-gray-800 rounded-lg flex items-center justify-center text-indigo-400">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -312,7 +314,7 @@
         <!-- ============ BY CATEGORY ============ -->
         <div class="mb-8 fade-in">
             <div class="bg-white rounded-2xl border-2 border-indigo-200 overflow-hidden shadow-lg">
-                <div class="bg-indigo-600 px-6 py-4 flex items-center justify-between">
+                <div class="bg-indigo-600 px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
                     <div class="flex items-center gap-3">
                         <div class="w-8 h-8 bg-indigo-500 rounded-lg flex items-center justify-center">
                             <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
