@@ -2,24 +2,135 @@
 Flask web app for Meesho PDF extraction:
 1. Supplier Manifest: Picklist & Courier Packing Lists
 2. Sub Order Labels: High-performance multi-page shipping labels parser (handles 1,000+ pages)
+3. Mapping Manager: Admin-protected SKU → Category mapping editor
 """
 
-from flask import Flask, render_template, request
-from parsers import parse_manifest, parse_labels
-from werkzeug.utils import secure_filename
+import json
 import os
 import traceback
+from functools import wraps
+
+from flask import Flask, render_template, request, session, redirect, url_for, flash
+from parsers import parse_manifest, parse_labels
+from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
+app.secret_key = 'mg-meesho-7f3k9p-secret-2026'
 app.config['UPLOAD_FOLDER'] = os.path.join(os.path.dirname(__file__), 'uploads')
 app.config['MAX_CONTENT_LENGTH'] = 150 * 1024 * 1024  # 150 MB max upload
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 
+# --- Auth ---
+ADMIN_USER = "mgadmin"
+ADMIN_PASS = "msh@2026"
+
+# --- Mapping file ---
+MAPPING_FILE = os.path.join(os.path.dirname(__file__), 'mapping.json')
+
+
+def load_mapping():
+    if os.path.exists(MAPPING_FILE):
+        with open(MAPPING_FILE, 'r', encoding='utf-8') as f:
+            return json.load(f)
+    return {}
+
+
+def save_mapping(mapping):
+    with open(MAPPING_FILE, 'w', encoding='utf-8') as f:
+        json.dump(mapping, f, indent=2, ensure_ascii=False)
+
+
+def apply_category_mapping(courier_groups, mapping):
+    """
+    Given courier_groups {courier: [(sku, qty)]} and a mapping {sku: category},
+    return {courier: {category: qty}} for JS-driven category filtering.
+    """
+    # Build a lowercase lookup for case-insensitive matching
+    lower_map = {k.strip().lower(): v.strip() for k, v in mapping.items()}
+
+    result = {}
+    for courier, items in courier_groups.items():
+        cat_totals = {}
+        for sku, qty in items:
+            category = (
+                mapping.get(sku)
+                or mapping.get(sku.strip())
+                or lower_map.get(sku.strip().lower())
+                or 'Other'
+            )
+            cat_totals[category] = cat_totals.get(category, 0) + qty
+        result[courier] = cat_totals
+    return result
+
+
+def login_required(f):
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        if not session.get('logged_in'):
+            return redirect(url_for('login'))
+        return f(*args, **kwargs)
+    return decorated
+
+
+# ─────────────────────────────────────────────
+# Auth routes
+# ─────────────────────────────────────────────
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    error = None
+    if request.method == 'POST':
+        username = request.form.get('username', '').strip()
+        password = request.form.get('password', '').strip()
+        if username == ADMIN_USER and password == ADMIN_PASS:
+            session['logged_in'] = True
+            return redirect(url_for('mapping_page'))
+        error = 'Invalid username or password.'
+    return render_template('login.html', error=error)
+
+
+@app.route('/logout')
+def logout():
+    session.clear()
+    return redirect(url_for('login'))
+
+
+# ─────────────────────────────────────────────
+# Mapping admin routes
+# ─────────────────────────────────────────────
+
+@app.route('/mapping', methods=['GET'])
+@login_required
+def mapping_page():
+    mapping = load_mapping()
+    return render_template('mapping.html', mapping=mapping)
+
+
+@app.route('/mapping/save', methods=['POST'])
+@login_required
+def mapping_save():
+    skus = request.form.getlist('sku[]')
+    cats = request.form.getlist('category[]')
+    new_mapping = {}
+    for sku, cat in zip(skus, cats):
+        sku = sku.strip()
+        cat = cat.strip()
+        if sku:
+            new_mapping[sku] = cat
+    save_mapping(new_mapping)
+    flash(f'Mapping saved — {len(new_mapping)} entries updated.', 'success')
+    return redirect(url_for('mapping_page'))
+
+
+# ─────────────────────────────────────────────
+# Main pages
+# ─────────────────────────────────────────────
 
 @app.route('/', methods=['GET', 'POST'])
 def manifest():
     data = None
     error = None
+    category_by_courier_json = '{}'
 
     if request.method == 'POST':
         file = request.files.get('pdf')
@@ -35,6 +146,10 @@ def manifest():
                 data = parse_manifest(filepath)
                 if not data or data.get('grand_total', 0) == 0:
                     error = 'No manifest data could be found in this PDF. Please check if this is a Supplier Manifest PDF.'
+                else:
+                    mapping = load_mapping()
+                    category_by_courier = apply_category_mapping(data['courier_groups'], mapping)
+                    category_by_courier_json = json.dumps(category_by_courier)
             except Exception as e:
                 traceback.print_exc()
                 error = f'Failed to process Supplier Manifest: {str(e)}'
@@ -53,6 +168,7 @@ def manifest():
         upload_placeholder='Drop your Supplier Manifest PDF here or click to browse',
         data=data,
         error=error,
+        category_by_courier_json=category_by_courier_json,
     )
 
 
@@ -60,6 +176,7 @@ def manifest():
 def labels():
     data = None
     error = None
+    category_by_courier_json = '{}'
 
     if request.method == 'POST':
         file = request.files.get('pdf')
@@ -75,6 +192,10 @@ def labels():
                 data = parse_labels(filepath)
                 if not data or data.get('grand_total', 0) == 0:
                     error = 'No shipping labels could be parsed from this PDF. Please verify this is a Sub Order Labels PDF.'
+                else:
+                    mapping = load_mapping()
+                    category_by_courier = apply_category_mapping(data['courier_groups'], mapping)
+                    category_by_courier_json = json.dumps(category_by_courier)
             except Exception as e:
                 traceback.print_exc()
                 error = f'Failed to process Sub Order Labels: {str(e)}'
@@ -93,6 +214,7 @@ def labels():
         upload_placeholder='Drop your Sub Order Labels PDF here or click to browse',
         data=data,
         error=error,
+        category_by_courier_json=category_by_courier_json,
     )
 
 

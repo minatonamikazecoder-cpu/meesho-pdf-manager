@@ -22,6 +22,7 @@
             to { opacity: 1; transform: translateY(0); }
         }
         .fade-in { animation: fadeInUp 0.35s ease-out forwards; }
+        .courier-checkbox:checked + label { ring: 2px; }
     </style>
 </head>
 <body class="bg-gray-50 min-h-screen text-gray-800">
@@ -42,14 +43,20 @@
             </div>
 
             <!-- Navigation Tabs -->
-            <nav class="flex items-center bg-gray-100 p-1 rounded-xl">
-                <a href="/" 
-                   class="px-4 py-2 text-sm font-semibold rounded-lg transition-all {% if active_tab == 'manifest' %}bg-white text-indigo-700 shadow-sm{% else %}text-gray-600 hover:text-gray-900{% endif %}">
-                    📦 Supplier Manifest
-                </a>
-                <a href="/labels" 
-                   class="px-4 py-2 text-sm font-semibold rounded-lg transition-all {% if active_tab == 'labels' %}bg-white text-indigo-700 shadow-sm{% else %}text-gray-600 hover:text-gray-900{% endif %}">
-                    🏷️ Sub Order Labels
+            <nav class="flex items-center gap-2">
+                <div class="flex items-center bg-gray-100 p-1 rounded-xl">
+                    <a href="/"
+                       class="px-4 py-2 text-sm font-semibold rounded-lg transition-all {% if active_tab == 'manifest' %}bg-white text-indigo-700 shadow-sm{% else %}text-gray-600 hover:text-gray-900{% endif %}">
+                        📦 Supplier Manifest
+                    </a>
+                    <a href="/labels"
+                       class="px-4 py-2 text-sm font-semibold rounded-lg transition-all {% if active_tab == 'labels' %}bg-white text-indigo-700 shadow-sm{% else %}text-gray-600 hover:text-gray-900{% endif %}">
+                        🏷️ Sub Order Labels
+                    </a>
+                </div>
+                <a href="/login" title="Mapping Admin"
+                   class="w-9 h-9 flex items-center justify-center rounded-xl bg-gray-100 hover:bg-indigo-50 hover:text-indigo-600 text-gray-500 transition-all" >
+                    ⚙️
                 </a>
             </nav>
         </div>
@@ -59,7 +66,7 @@
 
         <!-- Upload Section -->
         <form method="POST" enctype="multipart/form-data" id="uploadForm">
-            <div class="upload-zone rounded-2xl p-8 text-center cursor-pointer bg-white shadow-sm" 
+            <div class="upload-zone rounded-2xl p-8 text-center cursor-pointer bg-white shadow-sm"
                  id="dropZone" onclick="document.getElementById('fileInput').click()">
                 <input type="file" name="pdf" id="fileInput" accept=".pdf" class="hidden"
                        onchange="handleFileSelect(this)">
@@ -69,12 +76,12 @@
                     </svg>
                 </div>
                 <p class="text-gray-700 font-semibold" id="uploadText">{{ upload_placeholder }}</p>
-                <p class="text-xs text-gray-400 mt-1">Accepts PDF files up to 50MB</p>
+                <p class="text-xs text-gray-400 mt-1">Accepts PDF files up to 150MB</p>
             </div>
             <div class="mt-4 flex justify-center">
                 <button type="submit" id="submitBtn"
                         class="hidden px-7 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl transition-all shadow-md hover:shadow-indigo-200">
-                    ⚡ Extract & Group Data
+                    ⚡ Extract &amp; Group Data
                 </button>
             </div>
         </form>
@@ -87,13 +94,44 @@
         {% endif %}
 
         {% if data %}
+
+        <!-- ============ COURIER FILTER CHECKBOXES ============ -->
+        <div class="mt-10 mb-2 fade-in bg-white rounded-2xl border border-indigo-100 shadow-sm p-5">
+            <div class="flex items-center gap-2 mb-3">
+                <span class="text-sm font-bold text-gray-800">🚚 Filter by Delivery Partner</span>
+                <span class="text-xs text-gray-400">(totals update instantly)</span>
+                <button onclick="toggleAllCouriers(true)" class="ml-auto text-xs text-indigo-600 hover:underline font-semibold">Select All</button>
+                <span class="text-gray-300">|</span>
+                <button onclick="toggleAllCouriers(false)" class="text-xs text-indigo-600 hover:underline font-semibold">Clear All</button>
+            </div>
+            <div class="flex flex-wrap gap-3" id="courierCheckboxes">
+                {% for courier in data.courier_groups.keys() %}
+                {% set colors = {
+                    'Delhivery': 'bg-blue-50 border-blue-300 text-blue-700 checked-blue',
+                    'Shadowfax': 'bg-amber-50 border-amber-300 text-amber-700',
+                    'Valmo': 'bg-emerald-50 border-emerald-300 text-emerald-700',
+                    'Xpress Bees': 'bg-rose-50 border-rose-300 text-rose-700',
+                    'Ecom Express': 'bg-cyan-50 border-cyan-300 text-cyan-700'
+                } %}
+                <label class="flex items-center gap-2 px-4 py-2 rounded-xl border cursor-pointer select-none font-semibold text-sm transition-all
+                              {% if courier in colors %}{{ colors[courier] }}{% else %}bg-purple-50 border-purple-300 text-purple-700{% endif %}"
+                       id="label-{{ loop.index }}">
+                    <input type="checkbox" class="courier-cb w-4 h-4 rounded accent-indigo-600"
+                           value="{{ courier }}" checked onchange="updateTotals()">
+                    {{ courier }}
+                    <span class="text-xs font-bold opacity-70">({{ data.courier_subtotals[courier] }})</span>
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+
         <!-- Report Header Bar -->
-        <div class="mt-10 mb-6 fade-in flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
+        <div class="mt-4 mb-6 fade-in flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
             <div class="flex items-center gap-3">
                 <div class="w-2.5 h-8 bg-indigo-600 rounded-full"></div>
                 <div>
                     <h2 class="text-xl font-bold text-gray-900">Extraction Results</h2>
-                    <p class="text-xs text-gray-500">Grouped by Courier & SKU (Last 5 letters trimmed)</p>
+                    <p class="text-xs text-gray-500">Grouped by Courier &amp; SKU (Last 5 letters trimmed)</p>
                 </div>
                 <span class="ml-2 px-3 py-1 bg-indigo-50 border border-indigo-100 text-indigo-700 rounded-lg text-xs font-bold">
                     📅 {{ data.date }}
@@ -158,7 +196,7 @@ Grand Total	{{ data.grand_total }}</textarea>
 
             {% for courier, items in data.courier_groups.items() %}
             {% set colors = courier_colors.get(courier, default_color) %}
-            <div class="mb-6 fade-in">
+            <div class="mb-6 fade-in courier-card" data-courier="{{ courier }}">
                 <div class="bg-white rounded-2xl border {{ colors.border }} overflow-hidden shadow-sm">
                     <!-- Courier Header -->
                     <div class="{{ colors.bg }} px-6 py-4 flex items-center justify-between border-b {{ colors.border }}">
@@ -212,8 +250,8 @@ Grand Total	{{ data.grand_total }}</textarea>
             </div>
             {% endfor %}
 
-            <!-- Overall Total (All Couriers) -->
-            <div class="mt-8 mb-10 fade-in">
+            <!-- ============ OVERALL TOTAL (SKU) ============ -->
+            <div class="mt-8 mb-6 fade-in">
                 <div class="bg-white rounded-2xl border-2 border-gray-900 overflow-hidden shadow-lg">
                     <div class="bg-gray-900 px-6 py-4 flex items-center justify-between">
                         <div class="flex items-center gap-3">
@@ -223,11 +261,11 @@ Grand Total	{{ data.grand_total }}</textarea>
                                 </svg>
                             </div>
                             <div>
-                                <h3 class="text-base font-bold text-white">Overall Total (Across All Couriers)</h3>
-                                <p class="text-xs text-gray-400">Summed quantities grouped solely by trimmed SKU</p>
+                                <h3 class="text-base font-bold text-white">Overall Total — Selected Partners</h3>
+                                <p class="text-xs text-gray-400">Summed quantities grouped by trimmed SKU</p>
                             </div>
                         </div>
-                        <span class="bg-white text-gray-900 px-4 py-1.5 rounded-xl text-xs font-extrabold shadow-sm">
+                        <span id="grandTotalBadge" class="bg-white text-gray-900 px-4 py-1.5 rounded-xl text-xs font-extrabold shadow-sm">
                             {{ data.grand_total }} Total Units
                         </span>
                     </div>
@@ -240,15 +278,15 @@ Grand Total	{{ data.grand_total }}</textarea>
                                     <th class="px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider text-right w-32">Total Quantity</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-gray-50">
+                            <tbody id="overallSkuBody" class="divide-y divide-gray-50">
                                 {% for sku, qty in data.overall %}
-                                <tr class="hover:bg-gray-50/70 transition-colors">
+                                <tr class="hover:bg-gray-50/70 transition-colors" data-sku="{{ sku }}" data-qty="{{ qty }}">
                                     <td class="px-6 py-3 text-xs text-gray-400 font-mono">{{ loop.index }}</td>
                                     <td class="px-6 py-3">
                                         <span class="text-sm font-mono font-semibold text-gray-800">{{ sku }}</span>
                                     </td>
                                     <td class="px-6 py-3 text-right">
-                                        <span class="inline-flex items-center justify-center min-w-8 h-8 px-2.5 bg-gray-100 text-gray-800 rounded-lg text-xs font-bold">
+                                        <span class="inline-flex items-center justify-center min-w-8 h-8 px-2.5 bg-gray-100 text-gray-800 rounded-lg text-xs font-bold sku-qty">
                                             {{ qty }}
                                         </span>
                                     </td>
@@ -260,7 +298,7 @@ Grand Total	{{ data.grand_total }}</textarea>
                                     <td class="px-6 py-4"></td>
                                     <td class="px-6 py-4 text-sm font-bold">Grand Total</td>
                                     <td class="px-6 py-4 text-right">
-                                        <span class="inline-flex items-center justify-center min-w-8 h-9 px-4 bg-indigo-500 text-white rounded-lg text-sm font-extrabold shadow-md">
+                                        <span id="grandTotalCell" class="inline-flex items-center justify-center min-w-8 h-9 px-4 bg-indigo-500 text-white rounded-lg text-sm font-extrabold shadow-md">
                                             {{ data.grand_total }}
                                         </span>
                                     </td>
@@ -270,16 +308,67 @@ Grand Total	{{ data.grand_total }}</textarea>
                     </div>
                 </div>
             </div>
+
+            <!-- ============ BY CATEGORY ============ -->
+            <div class="mt-6 mb-10 fade-in">
+                <div class="bg-white rounded-2xl border-2 border-indigo-200 overflow-hidden shadow-lg">
+                    <div class="bg-indigo-600 px-6 py-4 flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 bg-indigo-500 rounded-lg flex items-center justify-center">
+                                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3 class="text-base font-bold text-white">By Product Category — Selected Partners</h3>
+                                <p class="text-xs text-indigo-200">SKUs grouped via mapping table</p>
+                            </div>
+                        </div>
+                        <span id="categoryGrandBadge" class="bg-white text-indigo-700 px-4 py-1.5 rounded-xl text-xs font-extrabold shadow-sm">
+                            — Total Units
+                        </span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead>
+                                <tr class="border-b border-gray-100 bg-indigo-50/40">
+                                    <th class="px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider w-16">#</th>
+                                    <th class="px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Category</th>
+                                    <th class="px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider text-right w-32">Total Quantity</th>
+                                </tr>
+                            </thead>
+                            <tbody id="categoryBody" class="divide-y divide-gray-50">
+                                <tr>
+                                    <td colspan="3" class="px-6 py-6 text-center text-sm text-gray-400">Loading categories…</td>
+                                </tr>
+                            </tbody>
+                            <tfoot>
+                                <tr class="bg-indigo-600 text-white">
+                                    <td class="px-6 py-4"></td>
+                                    <td class="px-6 py-4 text-sm font-bold">Category Grand Total</td>
+                                    <td class="px-6 py-4 text-right">
+                                        <span id="categoryTotalCell" class="inline-flex items-center justify-center min-w-8 h-9 px-4 bg-white text-indigo-700 rounded-lg text-sm font-extrabold shadow-md">
+                                            —
+                                        </span>
+                                    </td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
         </div><!-- end cardView -->
         {% endif %}
     </main>
 
     <!-- Footer -->
     <footer class="max-w-5xl mx-auto px-6 py-8 text-center text-xs text-gray-400 border-t border-gray-200 mt-12">
-        Meesho Manifest & Labels Extractor &bull; Built for Modern Group
+        Meesho Manifest &amp; Labels Extractor &bull; Built for Modern Group
     </footer>
 
     <script>
+        // ── Upload interactions ──────────────────────────────
         const dropZone = document.getElementById('dropZone');
         const fileInput = document.getElementById('fileInput');
         const uploadText = document.getElementById('uploadText');
@@ -293,15 +382,8 @@ Grand Total	{{ data.grand_total }}</textarea>
             }
         }
 
-        dropZone.addEventListener('dragover', (e) => {
-            e.preventDefault();
-            dropZone.classList.add('dragover');
-        });
-
-        dropZone.addEventListener('dragleave', () => {
-            dropZone.classList.remove('dragover');
-        });
-
+        dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
         dropZone.addEventListener('drop', (e) => {
             e.preventDefault();
             dropZone.classList.remove('dragover');
@@ -311,15 +393,13 @@ Grand Total	{{ data.grand_total }}</textarea>
             }
         });
 
-        // View toggle (Cards vs Excel)
+        // ── View toggle ──────────────────────────────────────
         function toggleView(view) {
             const cardView = document.getElementById('cardView');
             const excelView = document.getElementById('excelView');
             const btnCards = document.getElementById('btnCards');
             const btnExcel = document.getElementById('btnExcel');
-
             if (!cardView || !excelView) return;
-
             if (view === 'excel') {
                 cardView.classList.add('hidden');
                 excelView.classList.remove('hidden');
@@ -337,7 +417,7 @@ Grand Total	{{ data.grand_total }}</textarea>
             }
         }
 
-        // Copy tab-separated data for Excel
+        // ── Copy Excel data ──────────────────────────────────
         function copyExcelData() {
             const textarea = document.getElementById('excelData');
             textarea.select();
@@ -346,12 +426,99 @@ Grand Total	{{ data.grand_total }}</textarea>
                 const orig = btn.innerHTML;
                 btn.innerHTML = '✅ Copied to Clipboard!';
                 btn.classList.replace('bg-emerald-600', 'bg-gray-800');
-                setTimeout(() => {
-                    btn.innerHTML = orig;
-                    btn.classList.replace('bg-gray-800', 'bg-emerald-600');
-                }, 2000);
+                setTimeout(() => { btn.innerHTML = orig; btn.classList.replace('bg-gray-800', 'bg-emerald-600'); }, 2000);
             });
         }
+
+        // ── Courier checkbox filtering ───────────────────────
+        // categoryByCourier: { courier: { category: qty } }
+        const categoryByCourier = {{ category_by_courier_json | safe }};
+
+        // courierSkuData: { courier: { sku: qty } } — built from server data
+        const courierSkuData = {};
+        {% if data %}
+        {% for courier, items in data.courier_groups.items() %}
+        courierSkuData["{{ courier }}"] = {
+            {% for sku, qty in items %}"{{ sku }}": {{ qty }},{% endfor %}
+        };
+        {% endfor %}
+        {% endif %}
+
+        function getCheckedCouriers() {
+            return Array.from(document.querySelectorAll('.courier-cb:checked')).map(cb => cb.value);
+        }
+
+        function toggleAllCouriers(state) {
+            document.querySelectorAll('.courier-cb').forEach(cb => cb.checked = state);
+            updateTotals();
+        }
+
+        function updateTotals() {
+            const checked = getCheckedCouriers();
+
+            // Show/hide courier cards
+            document.querySelectorAll('.courier-card').forEach(card => {
+                card.style.display = checked.includes(card.dataset.courier) ? '' : 'none';
+            });
+
+            // Recompute overall SKU totals
+            const skuTotals = {};
+            checked.forEach(courier => {
+                const skus = courierSkuData[courier] || {};
+                Object.entries(skus).forEach(([sku, qty]) => {
+                    skuTotals[sku] = (skuTotals[sku] || 0) + qty;
+                });
+            });
+
+            // Update overall SKU table
+            const overallBody = document.getElementById('overallSkuBody');
+            if (overallBody) {
+                const sorted = Object.entries(skuTotals).sort((a, b) => b[1] - a[1]);
+                const grandTotal = sorted.reduce((s, [, q]) => s + q, 0);
+                overallBody.innerHTML = sorted.map(([sku, qty], i) => `
+                    <tr class="hover:bg-gray-50/70 transition-colors">
+                        <td class="px-6 py-3 text-xs text-gray-400 font-mono">${i + 1}</td>
+                        <td class="px-6 py-3"><span class="text-sm font-mono font-semibold text-gray-800">${sku}</span></td>
+                        <td class="px-6 py-3 text-right">
+                            <span class="inline-flex items-center justify-center min-w-8 h-8 px-2.5 bg-gray-100 text-gray-800 rounded-lg text-xs font-bold">${qty}</span>
+                        </td>
+                    </tr>`).join('') || '<tr><td colspan="3" class="px-6 py-6 text-center text-sm text-gray-400">No couriers selected.</td></tr>';
+
+                document.getElementById('grandTotalCell').textContent = grandTotal;
+                document.getElementById('grandTotalBadge').textContent = grandTotal + ' Total Units';
+            }
+
+            // Recompute category totals
+            const catTotals = {};
+            checked.forEach(courier => {
+                const cats = categoryByCourier[courier] || {};
+                Object.entries(cats).forEach(([cat, qty]) => {
+                    catTotals[cat] = (catTotals[cat] || 0) + qty;
+                });
+            });
+
+            const categoryBody = document.getElementById('categoryBody');
+            if (categoryBody) {
+                const sortedCats = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
+                const catTotal = sortedCats.reduce((s, [, q]) => s + q, 0);
+                categoryBody.innerHTML = sortedCats.map(([cat, qty], i) => `
+                    <tr class="hover:bg-indigo-50/40 transition-colors">
+                        <td class="px-6 py-3 text-xs text-gray-400 font-mono">${i + 1}</td>
+                        <td class="px-6 py-3">
+                            <span class="text-sm font-semibold text-gray-800 capitalize">${cat}</span>
+                        </td>
+                        <td class="px-6 py-3 text-right">
+                            <span class="inline-flex items-center justify-center min-w-8 h-8 px-2.5 bg-indigo-100 text-indigo-700 rounded-lg text-xs font-bold">${qty}</span>
+                        </td>
+                    </tr>`).join('') || '<tr><td colspan="3" class="px-6 py-6 text-center text-sm text-gray-400">No couriers selected.</td></tr>';
+
+                document.getElementById('categoryTotalCell').textContent = catTotal || '—';
+                document.getElementById('categoryGrandBadge').textContent = (catTotal || '—') + ' Total Units';
+            }
+        }
+
+        // Run on page load to populate category table
+        document.addEventListener('DOMContentLoaded', updateTotals);
     </script>
 </body>
 </html>
