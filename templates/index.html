@@ -157,7 +157,7 @@
                 <div class="bg-gray-50 px-6 py-4 flex items-center justify-between border-b border-gray-200">
                     <div>
                         <span class="text-sm font-bold text-gray-800">📋 Excel-Ready Data (Tab-Separated)</span>
-                        <p class="text-xs text-gray-500 mt-0.5">Click copy, then paste directly into any spreadsheet</p>
+                        <p class="text-xs text-gray-500 mt-0.5">Reflects selected delivery partners · Click copy, paste into spreadsheet</p>
                     </div>
                     <button onclick="copyExcelData()" id="copyBtn"
                         class="px-4 py-2 bg-emerald-600 text-white text-xs font-bold rounded-xl hover:bg-emerald-700 transition-all flex items-center gap-2 shadow-sm">
@@ -170,15 +170,7 @@
                 <div class="p-4">
                     <textarea id="excelData" readonly
                         class="w-full font-mono text-xs bg-gray-50 border border-gray-200 rounded-xl p-4 focus:outline-none focus:ring-2 focus:ring-indigo-500 leading-relaxed text-gray-800"
-                        rows="22" style="tab-size: 4; resize: vertical;">{% for courier, items in data.courier_groups.items() %}{{ courier }}
-SKU	Qty{% for sku, qty in items %}
-{{ sku }}	{{ qty }}{% endfor %}
-Subtotal	{{ data.courier_subtotals[courier] }}
-
-{% endfor %}Overall Total
-SKU	Qty{% for sku, qty in data.overall %}
-{{ sku }}	{{ qty }}{% endfor %}
-Grand Total	{{ data.grand_total }}</textarea>
+                        rows="22" style="tab-size: 4; resize: vertical;"></textarea>
                 </div>
             </div>
         </div>
@@ -309,56 +301,53 @@ Grand Total	{{ data.grand_total }}</textarea>
                 </div>
             </div>
 
-            <!-- ============ BY CATEGORY ============ -->
-            <div class="mt-6 mb-10 fade-in">
-                <div class="bg-white rounded-2xl border-2 border-indigo-200 overflow-hidden shadow-lg">
-                    <div class="bg-indigo-600 px-6 py-4 flex items-center justify-between">
-                        <div class="flex items-center gap-3">
-                            <div class="w-8 h-8 bg-indigo-500 rounded-lg flex items-center justify-center">
-                                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/>
-                                </svg>
-                            </div>
-                            <div>
-                                <h3 class="text-base font-bold text-white">By Product Category — Selected Partners</h3>
-                                <p class="text-xs text-indigo-200">SKUs grouped via mapping table</p>
-                            </div>
+        </div><!-- end cardView -->
+
+        <!-- ============ BY CATEGORY — always visible below both views ============ -->
+        <div class="mt-6 mb-10 fade-in">
+            <div class="bg-white rounded-2xl border-2 border-indigo-200 overflow-hidden shadow-lg">
+                <div class="bg-indigo-600 px-6 py-4 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 bg-indigo-500 rounded-lg flex items-center justify-center">
+                            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/>
+                            </svg>
                         </div>
-                        <span id="categoryGrandBadge" class="bg-white text-indigo-700 px-4 py-1.5 rounded-xl text-xs font-extrabold shadow-sm">
-                            — Total Units
-                        </span>
+                        <div>
+                            <h3 class="text-base font-bold text-white">By Product Category — Selected Partners</h3>
+                            <p class="text-xs text-indigo-200">SKUs grouped via mapping table · updates with courier filter</p>
+                        </div>
                     </div>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left">
-                            <thead>
-                                <tr class="border-b border-gray-100 bg-indigo-50/40">
-                                    <th class="px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider w-16">#</th>
-                                    <th class="px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Category</th>
-                                    <th class="px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider text-right w-32">Total Quantity</th>
-                                </tr>
-                            </thead>
-                            <tbody id="categoryBody" class="divide-y divide-gray-50">
-                                <tr>
-                                    <td colspan="3" class="px-6 py-6 text-center text-sm text-gray-400">Loading categories…</td>
-                                </tr>
-                            </tbody>
-                            <tfoot>
-                                <tr class="bg-indigo-600 text-white">
-                                    <td class="px-6 py-4"></td>
-                                    <td class="px-6 py-4 text-sm font-bold">Category Grand Total</td>
-                                    <td class="px-6 py-4 text-right">
-                                        <span id="categoryTotalCell" class="inline-flex items-center justify-center min-w-8 h-9 px-4 bg-white text-indigo-700 rounded-lg text-sm font-extrabold shadow-md">
-                                            —
-                                        </span>
-                                    </td>
-                                </tr>
-                            </tfoot>
-                        </table>
-                    </div>
+                    <span id="categoryGrandBadge" class="bg-white text-indigo-700 px-4 py-1.5 rounded-xl text-xs font-extrabold shadow-sm">
+                        — Total Units
+                    </span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left">
+                        <thead>
+                            <tr class="border-b border-gray-100 bg-indigo-50/40">
+                                <th class="px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider w-16">#</th>
+                                <th class="px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Category</th>
+                                <th class="px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider text-right w-32">Total Quantity</th>
+                            </tr>
+                        </thead>
+                        <tbody id="categoryBody" class="divide-y divide-gray-50">
+                            <tr><td colspan="3" class="px-6 py-6 text-center text-sm text-gray-400">Loading categories…</td></tr>
+                        </tbody>
+                        <tfoot>
+                            <tr class="bg-indigo-600 text-white">
+                                <td class="px-6 py-4"></td>
+                                <td class="px-6 py-4 text-sm font-bold">Category Grand Total</td>
+                                <td class="px-6 py-4 text-right">
+                                    <span id="categoryTotalCell" class="inline-flex items-center justify-center min-w-8 h-9 px-4 bg-white text-indigo-700 rounded-lg text-sm font-extrabold shadow-md">—</span>
+                                </td>
+                            </tr>
+                        </tfoot>
+                    </table>
                 </div>
             </div>
+        </div>
 
-        </div><!-- end cardView -->
         {% endif %}
     </main>
 
@@ -430,19 +419,10 @@ Grand Total	{{ data.grand_total }}</textarea>
             });
         }
 
-        // ── Courier checkbox filtering ───────────────────────
-        // categoryByCourier: { courier: { category: qty } }
+        // ── Data from server (safe JSON) ─────────────────────
         const categoryByCourier = {{ category_by_courier_json | safe }};
-
-        // courierSkuData: { courier: { sku: qty } } — built from server data
-        const courierSkuData = {};
-        {% if data %}
-        {% for courier, items in data.courier_groups.items() %}
-        courierSkuData["{{ courier }}"] = {
-            {% for sku, qty in items %}"{{ sku }}": {{ qty }},{% endfor %}
-        };
-        {% endfor %}
-        {% endif %}
+        const courierSkuData = {% if data and data.courier_groups_json %}{{ data.courier_groups_json | safe }}{% else %}{}{% endif %};
+        // courierSkuData shape: { courier: [[sku, qty], ...] }
 
         function getCheckedCouriers() {
             return Array.from(document.querySelectorAll('.courier-cb:checked')).map(cb => cb.value);
@@ -451,6 +431,33 @@ Grand Total	{{ data.grand_total }}</textarea>
         function toggleAllCouriers(state) {
             document.querySelectorAll('.courier-cb').forEach(cb => cb.checked = state);
             updateTotals();
+        }
+
+        function generateExcelText(checked) {
+            const lines = [];
+            checked.forEach(courier => {
+                const items = courierSkuData[courier] || [];
+                lines.push(courier);
+                lines.push('SKU\tQty');
+                let sub = 0;
+                items.forEach(([sku, qty]) => { lines.push(`${sku}\t${qty}`); sub += qty; });
+                lines.push(`Subtotal\t${sub}`);
+                lines.push('');
+            });
+            // Overall
+            const skuMap = {};
+            checked.forEach(courier => {
+                (courierSkuData[courier] || []).forEach(([sku, qty]) => {
+                    skuMap[sku] = (skuMap[sku] || 0) + qty;
+                });
+            });
+            const sortedOverall = Object.entries(skuMap).sort((a, b) => b[1] - a[1]);
+            const grand = sortedOverall.reduce((s, [, q]) => s + q, 0);
+            lines.push('Overall Total');
+            lines.push('SKU\tQty');
+            sortedOverall.forEach(([sku, qty]) => lines.push(`${sku}\t${qty}`));
+            lines.push(`Grand Total\t${grand}`);
+            return lines.join('\n');
         }
 
         function updateTotals() {
@@ -464,8 +471,7 @@ Grand Total	{{ data.grand_total }}</textarea>
             // Recompute overall SKU totals
             const skuTotals = {};
             checked.forEach(courier => {
-                const skus = courierSkuData[courier] || {};
-                Object.entries(skus).forEach(([sku, qty]) => {
+                (courierSkuData[courier] || []).forEach(([sku, qty]) => {
                     skuTotals[sku] = (skuTotals[sku] || 0) + qty;
                 });
             });
@@ -483,16 +489,18 @@ Grand Total	{{ data.grand_total }}</textarea>
                             <span class="inline-flex items-center justify-center min-w-8 h-8 px-2.5 bg-gray-100 text-gray-800 rounded-lg text-xs font-bold">${qty}</span>
                         </td>
                     </tr>`).join('') || '<tr><td colspan="3" class="px-6 py-6 text-center text-sm text-gray-400">No couriers selected.</td></tr>';
-
                 document.getElementById('grandTotalCell').textContent = grandTotal;
                 document.getElementById('grandTotalBadge').textContent = grandTotal + ' Total Units';
             }
 
+            // Update Excel textarea dynamically
+            const excelArea = document.getElementById('excelData');
+            if (excelArea) excelArea.value = generateExcelText(checked);
+
             // Recompute category totals
             const catTotals = {};
             checked.forEach(courier => {
-                const cats = categoryByCourier[courier] || {};
-                Object.entries(cats).forEach(([cat, qty]) => {
+                Object.entries(categoryByCourier[courier] || {}).forEach(([cat, qty]) => {
                     catTotals[cat] = (catTotals[cat] || 0) + qty;
                 });
             });
@@ -501,23 +509,21 @@ Grand Total	{{ data.grand_total }}</textarea>
             if (categoryBody) {
                 const sortedCats = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
                 const catTotal = sortedCats.reduce((s, [, q]) => s + q, 0);
+                const noData = '<tr><td colspan="3" class="px-6 py-6 text-center text-sm text-gray-400">No couriers selected or no category matches found.</td></tr>';
                 categoryBody.innerHTML = sortedCats.map(([cat, qty], i) => `
                     <tr class="hover:bg-indigo-50/40 transition-colors">
                         <td class="px-6 py-3 text-xs text-gray-400 font-mono">${i + 1}</td>
-                        <td class="px-6 py-3">
-                            <span class="text-sm font-semibold text-gray-800 capitalize">${cat}</span>
-                        </td>
+                        <td class="px-6 py-3"><span class="text-sm font-semibold text-gray-800 capitalize">${cat}</span></td>
                         <td class="px-6 py-3 text-right">
                             <span class="inline-flex items-center justify-center min-w-8 h-8 px-2.5 bg-indigo-100 text-indigo-700 rounded-lg text-xs font-bold">${qty}</span>
                         </td>
-                    </tr>`).join('') || '<tr><td colspan="3" class="px-6 py-6 text-center text-sm text-gray-400">No couriers selected.</td></tr>';
-
+                    </tr>`).join('') || noData;
                 document.getElementById('categoryTotalCell').textContent = catTotal || '—';
                 document.getElementById('categoryGrandBadge').textContent = (catTotal || '—') + ' Total Units';
             }
         }
 
-        // Run on page load to populate category table
+        // Run on page load
         document.addEventListener('DOMContentLoaded', updateTotals);
     </script>
 </body>

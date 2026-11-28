@@ -150,6 +150,10 @@ def manifest():
                     mapping = load_mapping()
                     category_by_courier = apply_category_mapping(data['courier_groups'], mapping)
                     category_by_courier_json = json.dumps(category_by_courier)
+                    data['courier_groups_json'] = json.dumps({
+                        courier: [[sku, qty] for sku, qty in items]
+                        for courier, items in data['courier_groups'].items()
+                    })
             except Exception as e:
                 traceback.print_exc()
                 error = f'Failed to process Supplier Manifest: {str(e)}'
@@ -196,6 +200,10 @@ def labels():
                     mapping = load_mapping()
                     category_by_courier = apply_category_mapping(data['courier_groups'], mapping)
                     category_by_courier_json = json.dumps(category_by_courier)
+                    data['courier_groups_json'] = json.dumps({
+                        courier: [[sku, qty] for sku, qty in items]
+                        for courier, items in data['courier_groups'].items()
+                    })
             except Exception as e:
                 traceback.print_exc()
                 error = f'Failed to process Sub Order Labels: {str(e)}'
