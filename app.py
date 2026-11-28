@@ -8,6 +8,7 @@ Flask web app for Meesho PDF extraction:
 import json
 import os
 import traceback
+from datetime import timedelta
 from functools import wraps
 
 from flask import Flask, render_template, request, session, redirect, url_for, flash
@@ -16,6 +17,9 @@ from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
 app.secret_key = 'mg-meesho-7f3k9p-secret-2026'
+app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=30)
+app.config['SESSION_COOKIE_HTTPONLY'] = True
+app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 app.config['UPLOAD_FOLDER'] = os.path.join(os.path.dirname(__file__), 'uploads')
 app.config['MAX_CONTENT_LENGTH'] = 150 * 1024 * 1024  # 150 MB max upload
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
@@ -78,11 +82,14 @@ def login_required(f):
 
 @app.route('/login', methods=['GET', 'POST'])
 def login():
+    if session.get('logged_in'):
+        return redirect(url_for('mapping_page'))
     error = None
     if request.method == 'POST':
         username = request.form.get('username', '').strip()
         password = request.form.get('password', '').strip()
         if username == ADMIN_USER and password == ADMIN_PASS:
+            session.permanent = True
             session['logged_in'] = True
             return redirect(url_for('mapping_page'))
         error = 'Invalid username or password.'
