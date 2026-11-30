@@ -25,7 +25,7 @@ app.config['MAX_CONTENT_LENGTH'] = 150 * 1024 * 1024  # 150 MB max upload
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 
 # --- Auth ---
-ADMIN_USER = "mgadmin"
+ADMIN_USER = "Darshil"
 ADMIN_PASS = "msh@2026"
 
 # --- Mapping, Excel columns & UI config files ---
@@ -87,24 +87,52 @@ def save_ui_config(config):
 def apply_category_mapping(courier_groups, mapping):
     """
     Given courier_groups {courier: [(sku, qty)]} and a mapping {sku: category},
-    return {courier: {category: qty}} for JS-driven category filtering.
+    return ({courier: {category: qty}}, [unmapped_skus]) for JS-driven category filtering.
     """
     # Build a lowercase lookup for case-insensitive matching
     lower_map = {k.strip().lower(): v.strip() for k, v in mapping.items()}
 
     result = {}
+    unmapped_skus = []
+    unmapped_seen = set()
+
     for courier, items in courier_groups.items():
         cat_totals = {}
         for sku, qty in items:
-            category = (
+            raw_category = (
                 mapping.get(sku)
                 or mapping.get(sku.strip())
                 or lower_map.get(sku.strip().lower())
-                or 'Other'
             )
+            if not raw_category:
+                clean_sku = sku.strip()
+                if clean_sku not in unmapped_seen:
+                    unmapped_seen.add(clean_sku)
+                    unmapped_skus.append(clean_sku)
+                category = 'Other'
+            else:
+                category = raw_category
             cat_totals[category] = cat_totals.get(category, 0) + qty
         result[courier] = cat_totals
-    return result
+    return result, unmapped_skus
+
+
+def prepare_mapping_data(data):
+    """
+    Apply SKU-to-category mapping to parsed PDF data and return
+    (category_by_courier_json, unmapped_error_or_none).
+    """
+    mapping = load_mapping()
+    category_by_courier, unmapped_skus = apply_category_mapping(data['courier_groups'], mapping)
+    data['courier_groups_json'] = json.dumps({
+        courier: [[sku, qty] for sku, qty in items]
+        for courier, items in data['courier_groups'].items()
+    })
+    error = None
+    if unmapped_skus:
+        sku_list = ', '.join(unmapped_skus)
+        error = f'Missing group mapping for SKU(s): {sku_list}. Please add them in SKU Mapping.'
+    return json.dumps(category_by_courier), error
 
 
 def login_required(f):
@@ -285,13 +313,7 @@ def manifest():
                 if not data or data.get('grand_total', 0) == 0:
                     error = 'No manifest data could be found in this PDF. Please check if this is a Supplier Manifest PDF.'
                 else:
-                    mapping = load_mapping()
-                    category_by_courier = apply_category_mapping(data['courier_groups'], mapping)
-                    category_by_courier_json = json.dumps(category_by_courier)
-                    data['courier_groups_json'] = json.dumps({
-                        courier: [[sku, qty] for sku, qty in items]
-                        for courier, items in data['courier_groups'].items()
-                    })
+                    category_by_courier_json, error = prepare_mapping_data(data)
             except Exception as e:
                 traceback.print_exc()
                 error = f'Failed to process Supplier Manifest: {str(e)}'
@@ -341,13 +363,7 @@ def labels():
                 if not data or data.get('grand_total', 0) == 0:
                     error = 'No shipping labels could be parsed from this PDF. Please verify this is a Sub Order Labels PDF.'
                 else:
-                    mapping = load_mapping()
-                    category_by_courier = apply_category_mapping(data['courier_groups'], mapping)
-                    category_by_courier_json = json.dumps(category_by_courier)
-                    data['courier_groups_json'] = json.dumps({
-                        courier: [[sku, qty] for sku, qty in items]
-                        for courier, items in data['courier_groups'].items()
-                    })
+                    category_by_courier_json, error = prepare_mapping_data(data)
             except Exception as e:
                 traceback.print_exc()
                 error = f'Failed to process Sub Order Labels: {str(e)}'
